@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: apigateway
+    app.kubernetes.io/component: apigateway
+    app.kubernetes.io/instance: onecloud-cluster-cmsr
+    app.kubernetes.io/managed-by: onecloud-operator
+    app.kubernetes.io/name: onecloud-cluster
+  name: default-apigateway
+  namespace: onecloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: apigateway
+      app.kubernetes.io/component: apigateway
+      app.kubernetes.io/instance: onecloud-cluster-cmsr
+      app.kubernetes.io/managed-by: onecloud-operator
+      app.kubernetes.io/name: onecloud-cluster
+  template:
+    metadata:
+      labels:
+        app: apigateway
+        app.kubernetes.io/component: apigateway
+        app.kubernetes.io/instance: onecloud-cluster-cmsr
+        app.kubernetes.io/managed-by: onecloud-operator
+        app.kubernetes.io/name: onecloud-cluster
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: onecloud.yunion.io/controller
+                operator: In
+                values:
+                - enable
+      containers:
+      - command:
+        - /opt/yunion/bin/apigateway
+        - --config
+        - /etc/yunion/apigateway.conf
+        image: registry.cn-beijing.aliyuncs.com/yunionio/apigateway:v3.11.8
+        imagePullPolicy: IfNotPresent
+        name: api
+        readinessProbe:
+          failureThreshold: 2
+          httpGet:
+            path: /ping
+            port: 30300
+            scheme: HTTPS
+          initialDelaySeconds: 15
+          periodSeconds: 5
+          successThreshold: 3
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: 10667m
+            memory: 16845Mi
+          requests:
+            cpu: 10m
+            memory: 10Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /etc/yunion/pki
+          name: certs
+          readOnly: true
+        - mountPath: /etc/yunion
+          name: config
+          readOnly: true
+        - mountPath: /etc/yunion/data/
+          name: data
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      tolerations:
+      - effect: NoSchedule
+        key: node-role.kubernetes.io/master
+      - effect: NoSchedule
+        key: node-role.kubernetes.io/controlplane
+      volumes:
+      - name: certs
+        secret:
+          defaultMode: 420
+          items:
+          - key: ca.crt
+            path: ca.crt
+          - key: service.crt
+            path: service.crt
+          - key: service.key
+            path: service.key
+          secretName: default-certs
+      - configMap:
+          defaultMode: 420
+          items:
+          - key: config
+            path: apigateway.conf
+          name: default-apigateway
+        name: config
+      - emptyDir: {}
+        name: data
