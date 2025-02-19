@@ -77,6 +77,8 @@ spec:
       schedulerName: default-scheduler
       securityContext: {}
       terminationGracePeriodSeconds: 30
+      imagePullSecrets:
+        - name: ee
       tolerations:
       - effect: NoSchedule
         key: node-role.kubernetes.io/master
