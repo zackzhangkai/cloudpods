@@ -7,7 +7,7 @@ RUN go build -mod vendor -o bin/apigateway cmd/apigateway/main.go
 
 FROM registry.cn-beijing.aliyuncs.com/yunionio/onecloud-base:v0.3.5
 WORKDIR /work
-COPY --from=builder /work/bin/. .
+COPY --from=builder /work/bin/. /opt/yunion/bin/
 
 EXPOSE 5000/tcp
 CMD ["./apigateway"]

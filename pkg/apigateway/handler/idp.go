@@ -111,6 +111,29 @@ func (h *AuthHandlers) getIdpSsoRedirectUri(ctx context.Context, w http.Response
 	state := base64.URLEncoding.EncodeToString([]byte(query.String()))
 	redirectUri := getSsoCallbackUrl(ctx, req, idpId)
 	s := auth.GetAdminSession(ctx, FetchRegion(req))
+	if query.Contains("idp_type") {
+		idpType, err := query.GetString("idp_type")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "no idp_type")
+			return
+		}
+		listParams := jsonutils.NewDict()
+		err = listParams.Add(jsonutils.NewString(idpType), "driver")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "generate params fail")
+			return
+		}
+		result, err := modules.IdentityProviders.List(s, listParams)
+		if err != nil || result == nil || len(result.Data) == 0 {
+			httperrors.InvalidCredentialError(ctx, w, "list driver %s err", idpType)
+			return
+		}
+		idpId, err = result.Data[0].GetString("id")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "get idp_id fail")
+			return
+		}
+	}
 	input := api.GetIdpSsoRedirectUriInput{
 		RedirectUri: redirectUri,
 		State:       state,
