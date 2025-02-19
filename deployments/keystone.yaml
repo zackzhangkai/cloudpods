@@ -79,6 +79,8 @@ spec:
           name: config
           readOnly: true
       dnsPolicy: ClusterFirst
+      imagePullSecrets:
+        - name: ee
       initContainers:
       - command:
         - /opt/yunion/bin/keystone
