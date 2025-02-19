@@ -71,6 +71,7 @@ func (h *AuthHandlers) AddMethods() {
 	h.AddByMethod(GET, nil,
 		NewHP(h.getRegions, "regions"),
 		NewHP(h.getIdpSsoRedirectUri, "sso", "redirect", "<idp_id>"),
+		NewHP(h.getIdpSsoRedirectUri, "sso", "redirect"),
 		NewHP(h.listTotpRecoveryQuestions, "recovery"),
 		NewHP(h.handleSsoLogin, "ssologin"),
 		NewHP(h.handleIdpInitSsoLogin, "ssologin", "<idp_id>"),
