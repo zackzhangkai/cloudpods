@@ -18,6 +18,7 @@ import (
 	"context"
 	"encoding/base64"
 	"net/http"
+	"net/http/httputil"
 	"net/url"
 	"regexp"
 	"strings"
@@ -184,6 +185,9 @@ func (h *AuthHandlers) handleSsoLogin(ctx context.Context, w http.ResponseWriter
 }
 
 func (h *AuthHandlers) internalSsoLogin(ctx context.Context, w http.ResponseWriter, req *http.Request, idpId, idpDriver string) {
+	log.Printf("cookies: %v", req.Header.Values("Cookie"))
+	content, _ := httputil.DumpRequest(req, true)
+	log.Printf("dump request: %s", string(content))
 	idpIdC := getCookie(req, "idp_id")
 	idpDriverC := getCookie(req, "idp_driver")
 	idpState := getCookie(req, "idp_state")
