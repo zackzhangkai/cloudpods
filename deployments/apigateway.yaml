@@ -72,6 +72,8 @@ spec:
           readOnly: true
         - mountPath: /etc/yunion/data/
           name: data
+        - mountPath: /etc/localtime
+          name: date-config
       dnsPolicy: ClusterFirst
       restartPolicy: Always
       schedulerName: default-scheduler
@@ -105,3 +107,7 @@ spec:
         name: config
       - emptyDir: {}
         name: data
+      - hostPath:
+          path: /etc/localtime
+          type: ""
+        name: date-config

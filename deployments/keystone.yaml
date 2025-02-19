@@ -78,6 +78,8 @@ spec:
         - mountPath: /etc/yunion
           name: config
           readOnly: true
+        - mountPath: /etc/localtime
+          name: date-config
       dnsPolicy: ClusterFirst
       imagePullSecrets:
         - name: ee
@@ -101,6 +103,8 @@ spec:
         - mountPath: /etc/yunion
           name: config
           readOnly: true
+        - mountPath: /etc/localtime
+          name: date-config
       volumes:
       - name: certs
         secret:
@@ -120,3 +124,7 @@ spec:
             path: keystone.conf
           name: default-keystone
         name: config
+      - hostPath:
+          path: /etc/localtime
+          type: ""
+        name: date-config
