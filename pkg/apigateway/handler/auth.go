@@ -507,14 +507,14 @@ func saveCookie(w http.ResponseWriter, name, val, domain string, expire time.Tim
 		diff := time.Until(expire)
 		maxAge = int(diff.Seconds())
 	}
-	log.Println("Set cookie", name, expire, maxAge, val)
+	//log.Println("Set cookie", name, expire, maxAge, val)
 	var valenc string
 	if base64 {
 		valenc = Base64UrlEncode([]byte(val))
 	} else {
 		valenc = val
 	}
-	log.Printf("Set coookie: %s - %s\n", val, valenc)
+	//log.Printf("Set coookie: %s - %s\n", val, valenc)
 	cookie := &http.Cookie{Name: name, Value: valenc, Path: "/", Expires: expire, MaxAge: maxAge, HttpOnly: false}
 
 	if len(domain) > 0 {

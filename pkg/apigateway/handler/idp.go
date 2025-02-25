@@ -18,7 +18,6 @@ import (
 	"context"
 	"encoding/base64"
 	"net/http"
-	"net/http/httputil"
 	"net/url"
 	"regexp"
 	"strings"
@@ -180,14 +179,37 @@ func (h *AuthHandlers) handleIdpInitSsoLogin(ctx context.Context, w http.Respons
 }
 
 func (h *AuthHandlers) handleSsoLogin(ctx context.Context, w http.ResponseWriter, req *http.Request) {
-
-	h.internalSsoLogin(ctx, w, req, "", "")
+	query, _ := jsonutils.ParseQueryString(req.URL.RawQuery)
+	var idpId, idpDriver string
+	if query.Contains("idp_type") {
+		idpType, err := query.GetString("idp_type")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "no idp_type")
+			return
+		}
+		idpDriver = idpType
+		listParams := jsonutils.NewDict()
+		err = listParams.Add(jsonutils.NewString(idpType), "driver")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "generate params fail")
+			return
+		}
+		s := auth.GetAdminSession(ctx, FetchRegion(req))
+		result, err := modules.IdentityProviders.List(s, listParams)
+		if err != nil || result == nil || len(result.Data) == 0 {
+			httperrors.InvalidCredentialError(ctx, w, "list driver %s err", idpType)
+			return
+		}
+		idpId, err = result.Data[0].GetString("id")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "get idp_id fail")
+			return
+		}
+	}
+	h.internalSsoLogin(ctx, w, req, idpId, idpDriver)
 }
 
 func (h *AuthHandlers) internalSsoLogin(ctx context.Context, w http.ResponseWriter, req *http.Request, idpId, idpDriver string) {
-	log.Printf("cookies: %v", req.Header.Values("Cookie"))
-	content, _ := httputil.DumpRequest(req, true)
-	log.Printf("dump request: %s", string(content))
 	idpIdC := getCookie(req, "idp_id")
 	idpDriverC := getCookie(req, "idp_driver")
 	idpState := getCookie(req, "idp_state")
