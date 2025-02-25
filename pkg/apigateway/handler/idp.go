@@ -215,6 +215,8 @@ func (h *AuthHandlers) internalSsoLogin(ctx context.Context, w http.ResponseWrit
 	idpState := getCookie(req, "idp_state")
 	idpReferer := getCookie(req, "idp_referer")
 	idpLinkUser := getCookie(req, "idp_link_user")
+	query, _ := jsonutils.ParseQueryString(req.URL.RawQuery)
+	noDirect, _ := query.Bool("no_redirect")
 
 	if len(idpIdC) > 0 {
 		idpId = idpIdC
@@ -305,16 +307,25 @@ func (h *AuthHandlers) internalSsoLogin(ctx context.Context, w http.ResponseWrit
 			referer = getSsoAuthCallbackUrl()
 		}
 	}
-	refererUrl, _ := url.Parse(referer)
-	if refererUrl == nil && len(idpReferer) > 0 {
-		refererUrl, _ = url.Parse(idpReferer)
+	if noDirect {
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			appsrv.Send(w, err.Error())
+		} else {
+			appsrv.Send(w, "")
+		}
+	} else {
+		refererUrl, _ := url.Parse(referer)
+		if refererUrl == nil && len(idpReferer) > 0 {
+			refererUrl, _ = url.Parse(idpReferer)
+		}
+		if refererUrl == nil {
+			httperrors.InvalidInputError(ctx, w, "empty referer link")
+			return
+		}
+		redirUrl := generateRedirectUrl(refererUrl, idpStateQs, err, idpId, idpUserId)
+		appsrv.SendRedirect(w, redirUrl)
 	}
-	if refererUrl == nil {
-		httperrors.InvalidInputError(ctx, w, "empty referer link")
-		return
-	}
-	redirUrl := generateRedirectUrl(refererUrl, idpStateQs, err, idpId, idpUserId)
-	appsrv.SendRedirect(w, redirUrl)
 }
 
 func generateRedirectUrl(originUrl *url.URL, stateQs jsonutils.JSONObject, err error, idpId, idpUserId string) string {

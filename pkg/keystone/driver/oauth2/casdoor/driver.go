@@ -56,6 +56,6 @@ func (drv *SCasdoorOAuth2Driver) Authenticate(ctx context.Context, code string) 
 	for k, v := range userInfo {
 		attrs[k] = []string{v}
 	}
-	attrs["user_name"] = []string{fmt.Sprintf("casdoor-%s-%s", userInfo["name"], userInfo["user_id"])}
+	attrs["user_name"] = []string{fmt.Sprintf("casdoor-%s", userInfo["user_id"])}
 	return attrs, nil
 }
