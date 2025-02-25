@@ -343,7 +343,7 @@ func (h *AuthHandlers) doCredentialLogin(ctx context.Context, req *http.Request,
 	var token mcclient.TokenCredential
 	var err error
 	var tenant string
-	// log.Debugf("doCredentialLogin body: %s", body)
+	log.Infof("doCredentialLogin body: %s", body)
 	cliIp := netutils2.GetHttpRequestIp(req)
 	if body.Contains("username") {
 		if h.preLoginHook != nil {
@@ -372,6 +372,9 @@ func (h *AuthHandlers) doCredentialLogin(ctx context.Context, req *http.Request,
 		idpId, _ := body.GetString("idp_id")
 		redirectUri := getSsoCallbackUrl(ctx, req, idpId)
 		token, err = processSsoLoginData(body, cliIp, redirectUri)
+		if err != nil {
+			log.Errorf("processSSOLoginData err %s", err.Error())
+		}
 		// if err != nil {
 		//	return nil, errors.Wrap(err, "processSsoLoginData")
 		// }
