@@ -16,6 +16,7 @@ package oauth2
 
 import (
 	"context"
+	"yunion.io/x/log"
 
 	api "yunion.io/x/onecloud/pkg/apis/identity"
 )
@@ -46,6 +47,7 @@ var (
 )
 
 func Register(factory IOAuth2DriverFactory) {
+	log.Infof("register template name: %s", factory.TemplateName())
 	oauth2DriverFactories[factory.TemplateName()] = factory
 }
 
@@ -53,5 +55,6 @@ func findDriverFactory(template string) IOAuth2DriverFactory {
 	if factory, ok := oauth2DriverFactories[template]; ok {
 		return factory
 	}
+	log.Warningf("findDriverFactory failed %s", template)
 	return nil
 }
