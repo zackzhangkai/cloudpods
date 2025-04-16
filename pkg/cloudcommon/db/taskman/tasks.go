@@ -567,11 +567,20 @@ func execITask(taskValue reflect.Value, task *STask, odata jsonutils.JSONObject,
 			)
 			obj, err := objResManager.FetchById(task.ObjId)
 			if err != nil {
-				return
-			}
-			statusObj, ok := obj.(db.IStatusStandaloneModel)
-			if ok {
-				db.StatusBaseSetStatus(ctx, statusObj, task.GetUserCred(), apis.STATUS_UNKNOWN, fmt.Sprintf("%v", r))
+				log.Errorf("Failed to fetch object %s: %v", task.ObjId, err)
+			} else {
+				statusObj, ok := obj.(db.IStatusStandaloneModel)
+				if ok {
+					db.StatusBaseSetStatus(ctx, statusObj, task.GetUserCred(), apis.STATUS_UNKNOWN, fmt.Sprintf("%v", r))
+				}
+				notes := map[string]interface{}{
+					"Stack":   string(debug.Stack()),
+					"Version": version.GetShortString(),
+					"Task":    task.TaskName,
+					"Stage":   stageName,
+					"Message": fmt.Sprintf("%v", r),
+				}
+				logclient.AddSimpleActionLog(obj, logclient.ACT_PANIC, notes, task.GetUserCred(), false)
 			}
 			notes := map[string]interface{}{
 				"Stack":   string(debug.Stack()),
