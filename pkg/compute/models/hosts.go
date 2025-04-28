@@ -6151,7 +6151,9 @@ func (hm *SHostManager) doAgentRequest(agentType api.TAgentType, ctx context.Con
 		serviceUrl += "/"
 	}
 	url = serviceUrl + url
-	_, data, err := httputils.JSONRequest(httputils.GetDefaultClient(), ctx, method, url, headers, body, false)
+	client := httputils.GetDefaultClient()
+	client.Timeout = time.Second * 60
+	_, data, err := httputils.JSONRequest(client, ctx, method, url, headers, body, false)
 	return data, err
 }
 
