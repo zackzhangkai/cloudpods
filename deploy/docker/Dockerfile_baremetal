@@ -13,7 +13,7 @@ FROM registry.cn-beijing.aliyuncs.com/yunionio/baremetal-agent:v3.11.9
 WORKDIR /work
 #COPY --from=builder /work/bin/. /opt/yunion/bin/
 RUN rm  /opt/yunion/bin/*
-COPY --from=builder /opt/yunion/bin/. /opt/yunion/bin/
+COPY --from=builder /work/bin/. /opt/yunion/bin/
 
 EXPOSE 5000/tcp
 CMD ["./baremetal-agent"]
