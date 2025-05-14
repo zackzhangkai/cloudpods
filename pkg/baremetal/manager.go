@@ -975,6 +975,7 @@ func (b *SBaremetalInstance) SyncServerStatus(status string) {
 func (b *SBaremetalInstance) GetNics() []types.SNic {
 	nics := []types.SNic{}
 	err := b.desc.Unmarshal(&nics, "nic_info")
+	log.Infof("Get nics %v", nics)
 	if err != nil {
 		log.Errorf("Unmarshal desc to get nics error: %v", err)
 		return nil
