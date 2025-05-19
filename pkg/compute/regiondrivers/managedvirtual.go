@@ -3633,3 +3633,31 @@ func (self *SManagedVirtualizationRegionDriver) RequestRemoteUpdateNetwork(ctx c
 	})
 	return nil
 }
+
+func (self *SManagedVirtualizationRegionDriver) ValidateCreateEipDnatData(ctx context.Context, userCred mcclient.TokenCredential, input api.ElasticipDnatCreateInput) (api.ElasticipDnatCreateInput, error) {
+	return input, nil
+}
+
+func (self *SManagedVirtualizationRegionDriver) RequestCreateEipDnat(ctx context.Context, userCred mcclient.TokenCredential, region *models.SCloudregion, eipDnat *models.SElasticipDnat, task taskman.ITask) error {
+	taskman.LocalTaskRun(task, func() (jsonutils.JSONObject, error) {
+		_, err := eipDnat.GetIRegion(ctx)
+		if err != nil {
+			log.Errorf("no GetIRegion")
+			return nil, errors.Wrap(err, "eipDnat.GetIRegion")
+		}
+		return nil, nil
+	})
+	return nil
+}
+
+func (self *SManagedVirtualizationRegionDriver) RequestDeleteEipDnat(ctx context.Context, userCred mcclient.TokenCredential, region *models.SCloudregion, eipDnat *models.SElasticipDnat, task taskman.ITask) error {
+	taskman.LocalTaskRun(task, func() (jsonutils.JSONObject, error) {
+		_, err := eipDnat.GetIRegion(ctx)
+		if err != nil {
+			log.Errorf("no GetIRegion")
+			return nil, errors.Wrap(err, "eipDnat.GetIRegion")
+		}
+		return nil, nil
+	})
+	return nil
+}

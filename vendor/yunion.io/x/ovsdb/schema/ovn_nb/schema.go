@@ -2099,6 +2099,7 @@ func (tbl LogicalRouterPolicyTable) FindOneMatchNonZeros(row1 *LogicalRouterPoli
 type LogicalRouterPolicy struct {
 	Uuid     string  `json:"_uuid"`
 	Version  string  `json:"_version"`
+	ExternalIds  map[string]string `json:"external_ids"`
 	Action   string  `json:"action"`
 	Match    string  `json:"match"`
 	Nexthop  *string `json:"nexthop"`
@@ -2176,19 +2177,33 @@ func (row *LogicalRouterPolicy) MatchNonZeros(row1 *LogicalRouterPolicy) bool {
 }
 
 func (row *LogicalRouterPolicy) HasExternalIds() bool {
-	return false
+	return true
 }
 
 func (row *LogicalRouterPolicy) SetExternalId(k, v string) {
-	panic(errors.Wrap(types.ErrUnknownColumn, "external_ids"))
+	if row.ExternalIds == nil {
+		row.ExternalIds = map[string]string{}
+	}
+	row.ExternalIds[k] = v
 }
 
 func (row *LogicalRouterPolicy) GetExternalId(k string) (string, bool) {
-	panic(errors.Wrap(types.ErrUnknownColumn, "external_ids"))
+	if row.ExternalIds == nil {
+		return "", false
+	}
+	r, ok := row.ExternalIds[k]
+	return r, ok
 }
 
 func (row *LogicalRouterPolicy) RemoveExternalId(k string) (string, bool) {
-	panic(errors.Wrap(types.ErrUnknownColumn, "external_ids"))
+	if row.ExternalIds == nil {
+		return "", false
+	}
+	r, ok := row.ExternalIds[k]
+	if ok {
+		delete(row.ExternalIds, k)
+	}
+	return r, ok
 }
 
 type LogicalRouterPortTable []LogicalRouterPort

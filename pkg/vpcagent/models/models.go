@@ -28,9 +28,9 @@ type Vpc struct {
 	compute_models.SVpc
 
 	RouteTable *RouteTable `json:"-"`
-
-	Wire     *Wire    `json:"-"`
-	Networks Networks `json:"-"`
+	EipDnats   EipDnats    `json:"-"`
+	Wire       *Wire       `json:"-"`
+	Networks   Networks    `json:"-"`
 }
 
 func (el *Vpc) Copy() *Vpc {
@@ -369,5 +369,16 @@ type LoadbalancerAcl struct {
 func (el *LoadbalancerAcl) Copy() *LoadbalancerAcl {
 	return &LoadbalancerAcl{
 		SLoadbalancerAcl: el.SLoadbalancerAcl,
+	}
+}
+
+type EipDnat struct {
+	compute_models.SElasticipDnat
+	Vpc *Vpc
+}
+
+func (el *EipDnat) Copy() *EipDnat {
+	return &EipDnat{
+		SElasticipDnat: el.SElasticipDnat,
 	}
 }

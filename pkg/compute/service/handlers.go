@@ -137,6 +137,7 @@ func InitHandlers(app *appsrv.Application) {
 		models.SecurityGroupManager,
 		models.SecurityGroupRuleManager,
 		models.ElasticipManager,
+		models.ElasticipDnatManager,
 		models.NatGatewayManager,
 		models.NatDEntryManager,
 		models.NatSEntryManager,
