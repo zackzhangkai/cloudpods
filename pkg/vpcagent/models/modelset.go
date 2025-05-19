@@ -54,6 +54,8 @@ type (
 	LoadbalancerNetworks  map[string]*LoadbalancerNetwork // key: networkId/loadbalancerId
 	LoadbalancerListeners map[string]*LoadbalancerListener
 	LoadbalancerAcls      map[string]*LoadbalancerAcl
+
+	EipDnats map[string]*EipDnat
 )
 
 func (set Vpcs) ModelManager() mcclient_modulebase.IBaseManager {
@@ -158,6 +160,25 @@ func (ms Vpcs) joinNetworks(subEntries Networks) bool {
 		}
 		subEntry.Vpc = m
 		m.Networks[subId] = subEntry
+	}
+	return correct
+}
+
+func (ms Vpcs) joinEipDnats(subEntries EipDnats) bool {
+	for _, m := range ms {
+		m.EipDnats = EipDnats{}
+	}
+	correct := true
+	for subId, subEntry := range subEntries {
+		vpcId := subEntry.VpcId
+		m, ok := ms[vpcId]
+		if !ok {
+			log.Warningf("vpc_id %s of eip dnat %s(%s) is not present", vpcId, subEntry.Name, subEntry.Id)
+			correct = false
+			continue
+		}
+		subEntry.Vpc = m
+		m.EipDnats[subId] = subEntry
 	}
 	return correct
 }
@@ -1134,6 +1155,31 @@ func (set LoadbalancerAcls) AddModel(i db.IModel) {
 
 func (set LoadbalancerAcls) Copy() apihelper.IModelSet {
 	setCopy := LoadbalancerAcls{}
+	for id, el := range set {
+		setCopy[id] = el.Copy()
+	}
+	return setCopy
+}
+
+func (set EipDnats) ModelManager() mcclient_modulebase.IBaseManager {
+	return &mcclient_modules.ElasticipDnats
+}
+
+func (set EipDnats) DBModelManager() db.IModelManager {
+	return models.ElasticipDnatManager
+}
+
+func (set EipDnats) NewModel() db.IModel {
+	return &EipDnat{}
+}
+
+func (set EipDnats) AddModel(i db.IModel) {
+	m := i.(*EipDnat)
+	set[m.Id] = m
+}
+
+func (set EipDnats) Copy() apihelper.IModelSet {
+	setCopy := EipDnats{}
 	for id, el := range set {
 		setCopy[id] = el.Copy()
 	}

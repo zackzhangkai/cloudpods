@@ -1614,3 +1614,7 @@ func (self *SKVMRegionDriver) RequestSnapshotPolicyUnbindDisks(ctx context.Conte
 	})
 	return nil
 }
+
+func (self *SKVMRegionDriver) ValidateCreateEipDnatData(ctx context.Context, userCred mcclient.TokenCredential, input api.ElasticipDnatCreateInput) (api.ElasticipDnatCreateInput, error) {
+	return input, nil
+}

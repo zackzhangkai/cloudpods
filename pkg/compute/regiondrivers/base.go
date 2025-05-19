@@ -513,3 +513,11 @@ func (self *SBaseRegionDriver) RequestSnapshotPolicyUnbindDisks(ctx context.Cont
 func (self *SBaseRegionDriver) RequestRemoteUpdateNetwork(ctx context.Context, userCred mcclient.TokenCredential, network *models.SNetwork, replaceTags bool, task taskman.ITask) error {
 	return errors.Wrapf(cloudprovider.ErrNotImplemented, "RequestRemoteUpdateNetwork")
 }
+
+func (self *SBaseRegionDriver) RequestCreateEipDnat(ctx context.Context, userCred mcclient.TokenCredential, region *models.SCloudregion, eipDnat *models.SElasticipDnat, task taskman.ITask) error {
+	return fmt.Errorf("Not implement RequestCreateEipDnat")
+}
+
+func (self *SBaseRegionDriver) RequestDeleteEipDnat(ctx context.Context, userCred mcclient.TokenCredential, region *models.SCloudregion, eipDnat *models.SElasticipDnat, task taskman.ITask) error {
+	return fmt.Errorf("Not implement RequestDeleteEipDnat")
+}

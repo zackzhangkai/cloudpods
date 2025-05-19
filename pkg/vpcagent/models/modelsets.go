@@ -50,6 +50,8 @@ type ModelSetsMaxUpdatedAt struct {
 	LoadbalancerNetworks  time.Time
 	LoadbalancerListeners time.Time
 	LoadbalancerAcls      time.Time
+
+	EipDnats time.Time
 }
 
 func NewModelSetsMaxUpdatedAt() *ModelSetsMaxUpdatedAt {
@@ -77,6 +79,8 @@ func NewModelSetsMaxUpdatedAt() *ModelSetsMaxUpdatedAt {
 		LoadbalancerNetworks:  apihelper.PseudoZeroTime,
 		LoadbalancerListeners: apihelper.PseudoZeroTime,
 		LoadbalancerAcls:      apihelper.PseudoZeroTime,
+
+		EipDnats: apihelper.PseudoZeroTime,
 	}
 }
 
@@ -105,6 +109,8 @@ type ModelSets struct {
 	LoadbalancerNetworks  LoadbalancerNetworks
 	LoadbalancerListeners LoadbalancerListeners
 	LoadbalancerAcls      LoadbalancerAcls
+
+	EipDnats EipDnats
 }
 
 func NewModelSets() *ModelSets {
@@ -133,6 +139,8 @@ func NewModelSets() *ModelSets {
 		LoadbalancerNetworks:  LoadbalancerNetworks{},
 		LoadbalancerListeners: LoadbalancerListeners{},
 		LoadbalancerAcls:      LoadbalancerAcls{},
+
+		EipDnats: EipDnats{},
 	}
 }
 
@@ -163,6 +171,8 @@ func (mss *ModelSets) ModelSetList() []apihelper.IModelSet {
 		mss.LoadbalancerNetworks,
 		mss.LoadbalancerListeners,
 		mss.LoadbalancerAcls,
+
+		mss.EipDnats,
 	}
 }
 
@@ -196,6 +206,8 @@ func (mss *ModelSets) copy_() *ModelSets {
 		LoadbalancerNetworks:  mss.LoadbalancerNetworks.Copy().(LoadbalancerNetworks),
 		LoadbalancerListeners: mss.LoadbalancerListeners.Copy().(LoadbalancerListeners),
 		LoadbalancerAcls:      mss.LoadbalancerAcls.Copy().(LoadbalancerAcls),
+
+		EipDnats: mss.EipDnats.Copy().(EipDnats),
 	}
 	return mssCopy
 }
@@ -255,6 +267,8 @@ func (mss *ModelSets) join() bool {
 	msg = append(msg, "mss.Wires.joinNetworks(mss.Networks)")
 	p = append(p, mss.Vpcs.joinNetworks(mss.Networks))
 	msg = append(msg, "mss.Vpcs.joinNetworks(mss.Networks)")
+	p = append(p, mss.Vpcs.joinEipDnats(mss.EipDnats))
+	msg = append(msg, "mss.Vpcs.joinEipDnats(mss.EipDnats)")
 	p = append(p, mss.Networks.joinGuestnetworks(mss.Guestnetworks))
 	msg = append(msg, "mss.Networks.joinGuestnetworks(mss.Guestnetworks)")
 	p = append(p, mss.Networks.joinNetworkAddresses(mss.NetworkAddresses))

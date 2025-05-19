@@ -55,6 +55,7 @@ func DumpOVNNorthbound(ctx context.Context, cli *ovnutil.OvnNbCtl) (*OVNNorthbou
 		&db.LogicalRouter,
 		&db.LogicalRouterPort,
 		&db.LogicalRouterStaticRoute,
+		&db.LogicalRouterPolicy,
 		&db.ACL,
 		&db.DHCPOptions,
 		&db.QoS,
@@ -1216,10 +1217,13 @@ func (keeper *OVNNorthboundKeeper) Mark(ctx context.Context) {
 		&db.DHCPOptions,
 		&db.QoS,
 		&db.DNS,
+		&db.LogicalRouterPolicy,
 	}
 	for _, itbl := range itbls {
 		for _, irow := range itbl.Rows() {
-			irow.RemoveExternalId(externalKeyOcVersion)
+			if irow.HasExternalIds() {
+				irow.RemoveExternalId(externalKeyOcVersion)
+			}
 		}
 	}
 }
@@ -1234,6 +1238,7 @@ func (keeper *OVNNorthboundKeeper) Sweep(ctx context.Context) error {
 		&db.LogicalRouter,
 		&db.DHCPOptions,
 		&db.DNS,
+		&db.LogicalRouterPolicy,
 	}
 	var irows []types.IRow
 	for _, itbl := range itbls {
@@ -1289,6 +1294,20 @@ func (keeper *OVNNorthboundKeeper) Sweep(ctx context.Context) error {
 		}
 		if len(args) > 0 {
 			keeper.cli.Must(ctx, "Sweep qos", args)
+		}
+	}
+	{ //  remove unused eipdnat policy route
+		var args []string
+		for _, irow := range db.LogicalRouterPolicy.Rows() {
+			_, ok := irow.GetExternalId(externalKeyOcVersion)
+			if !ok {
+				for _, lr := range db.LogicalRouter.FindLogicalRouterPolicyReferrer_policies(irow.OvsdbUuid()) {
+					args = append(args, "--", "--if-exists", "remove", "Logical_Router", lr.Name, "policies", irow.OvsdbUuid())
+				}
+			}
+		}
+		if len(args) > 0 {
+			keeper.cli.Must(ctx, "Sweep eipDnat policy routes", args)
 		}
 	}
 	return nil
