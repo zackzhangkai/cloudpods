@@ -202,17 +202,13 @@ func (mh *MiscHandler) DoBatchHostRegister(ctx context.Context, w http.ResponseW
 	titlesOk := false
 	for _, t := range [][]string{BatchHostRegisterTemplate, BatchHostISORegisterTemplate, BatchHostPXERegisterTemplate} {
 		if len(t) == len(rows[0]) {
-			allTitlesValid := true
 			for _, title := range rows[0] {
 				if !utils.IsInStringArray(title, t) {
-					allTitlesValid = false
 					break
 				}
 			}
-			if allTitlesValid {
-				titlesOk = true
-				break
-			}
+
+			titlesOk = true
 		}
 	}
 
