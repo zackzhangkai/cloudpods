@@ -16,6 +16,7 @@ package tasks
 
 import (
 	"context"
+
 	"yunion.io/x/jsonutils"
 	api "yunion.io/x/onecloud/pkg/apis/compute"
 	"yunion.io/x/onecloud/pkg/cloudcommon/db"
@@ -36,13 +37,23 @@ func init() {
 
 func (self *EipDnatCreateTask) OnInit(ctx context.Context, obj db.IStandaloneModel, data jsonutils.JSONObject) {
 	eipDnat := obj.(*models.SElasticipDnat)
+	interIp := eipDnat.InternalIP
 	eip, err := eipDnat.GetEip()
 	if err != nil {
 		self.taskFailed(ctx, eipDnat, errors.Wrapf(err, "GetEip"))
 		return
 	}
+	if eipDnat.ServerId != "" {
+		server, err := eipDnat.GetServer()
+		if err != nil {
+			self.taskFailed(ctx, eipDnat, errors.Wrapf(err, "GetServer"))
+			return
+		}
+		interIp = server.GetPrivateIPs()[0]
+	}
 	_, err = db.Update(eipDnat, func() error {
 		eipDnat.ExternalIP = eip.IpAddr
+		eipDnat.InternalIP = interIp
 		return nil
 	})
 	if err != nil {

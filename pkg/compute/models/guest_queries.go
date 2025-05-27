@@ -204,6 +204,20 @@ func (manager *SGuestManager) FetchCustomizeColumns(
 			}
 		}
 	}
+
+	if len(fields) == 0 || fields.Contains("eip_dnat") {
+		eipDnatsMap := fetchGuestEipDnats(guestIds)
+		if eipDnatsMap != nil {
+			for i := range rows {
+				if eipDnats, ok := eipDnatsMap[guestIds[i]]; ok {
+					if len(fields) == 0 || fields.Contains("eip_dnat") {
+						rows[i].EipDnats = eipDnats
+					}
+				}
+			}
+		}
+	}
+
 	if len(fields) == 0 || fields.Contains("keypair") {
 		gkps := fetchGuestKeypairs(guestIds)
 		if gkps != nil {
@@ -707,6 +721,31 @@ func fetchGuestEips(guestIds []string) map[string]sEipInfo {
 	ret := make(map[string]sEipInfo)
 	for i := range geips {
 		ret[geips[i].GuestId] = geips[i]
+	}
+	return ret
+}
+
+func fetchGuestEipDnats(guestIds []string) map[string][]api.ElasticipDnatShortDesc {
+	q := ElasticipDnatManager.Query().In("server_id", guestIds)
+
+	var descs []struct {
+		ServerId string `json:"server_id"`
+		api.ElasticipDnatShortDesc
+	}
+
+	if err := q.All(&descs); err != nil {
+		return nil
+	}
+
+	ret := map[string][]api.ElasticipDnatShortDesc{}
+	for i := range descs {
+		desc := &descs[i]
+		ServerId := desc.ServerId
+		if _, ok := ret[ServerId]; !ok {
+			ret[ServerId] = []api.ElasticipDnatShortDesc{desc.ElasticipDnatShortDesc}
+		} else {
+			ret[ServerId] = append(ret[ServerId], desc.ElasticipDnatShortDesc)
+		}
 	}
 	return ret
 }

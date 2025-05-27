@@ -16,6 +16,7 @@ package models
 
 import (
 	"context"
+
 	"yunion.io/x/cloudmux/pkg/cloudprovider"
 	"yunion.io/x/jsonutils"
 	"yunion.io/x/log"
@@ -66,7 +67,8 @@ type SElasticipDnat struct {
 
 	VpcId        string `width:"36" charset:"ascii" list:"user" create:"required"`
 	Vpc          string `width:"36" charset:"ascii" list:"user" create:"optional"`
-	InternalIP   string `width:"17" charset:"ascii" list:"user" create:"required"`
+	ServerId     string `width:"36" charset:"ascii" list:"user" create:"optional"`
+	InternalIP   string `width:"17" charset:"ascii" list:"user" create:"optional"`
 	InternalPort int    `list:"user" create:"required"`
 	IpProtocol   string `width:"8" charset:"ascii" list:"user" create:"required"`
 }
@@ -204,6 +206,22 @@ func (self *SElasticipDnat) GetEip() (*SElasticip, error) {
 	return nil, errors.Wrapf(cloudprovider.ErrDuplicateId, self.EipId)
 }
 
+func (self *SElasticipDnat) GetServer() (*SGuest, error) {
+	q := GuestManager.Query().Equals("id", self.ServerId)
+	server := []SGuest{}
+	err := db.FetchModelObjects(GuestManager, q, &server)
+	if err != nil {
+		return nil, errors.Wrapf(err, "db.FetchModelObjects")
+	}
+	if len(server) == 1 {
+		return &server[0], nil
+	}
+	if len(server) == 0 {
+		return nil, errors.Wrapf(cloudprovider.ErrNotFound, self.ServerId)
+	}
+	return nil, errors.Wrapf(cloudprovider.ErrDuplicateId, self.ServerId)
+}
+
 func (manager *SElasticipDnatManager) ValidateCreateData(ctx context.Context, userCred mcclient.TokenCredential, ownerId mcclient.IIdentityProvider, query jsonutils.JSONObject, input *api.ElasticipDnatCreateInput) (*api.ElasticipDnatCreateInput, error) {
 	log.Infof("SElasticipDnat ValidateCreateData")
 	if input.VpcId == api.DEFAULT_VPC_ID {
@@ -227,6 +245,16 @@ func (manager *SElasticipDnatManager) ValidateCreateData(ctx context.Context, us
 	}
 	if len(eip.AssociateType) > 0 {
 		return nil, httperrors.NewInvalidStatusError("eip %s alread associated", eip.Name)
+	}
+	if input.ServerId != "" {
+		_server, err := validators.ValidateModel(ctx, userCred, GuestManager, &input.ServerId)
+		if err != nil {
+			return nil, err
+		}
+		server := _server.(*SGuest)
+		if len(server.GetPrivateIPs()) == 0 {
+			return nil, httperrors.NewInvalidStatusError("server %s not ready", input.ServerId)
+		}
 	}
 
 	q := manager.Query().SubQuery()
@@ -264,6 +292,10 @@ func (manager *SElasticipDnatManager) ListItemFilter(ctx context.Context, q *sql
 
 	if len(query.VpcId) > 0 {
 		q = q.In("vpc_id", query.VpcId)
+	}
+
+	if len(query.ServerId) > 0 {
+		q = q.In("server_id", query.ServerId)
 	}
 
 	return q, nil
