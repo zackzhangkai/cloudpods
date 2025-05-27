@@ -956,6 +956,7 @@ type SElasticipDnat struct {
 	ExternalPort int `json:"external_port"`
 	VpcId string `json:"vpc_id"`
 	Vpc string `json:"vpc"`
+	ServerId   string `json:"server_id"`
 	InternalIP string `json:"internal_ip"`
 	InternalPort int `json:"internal_port"`
 	IpProtocol string `json:"ip_protocol"`
