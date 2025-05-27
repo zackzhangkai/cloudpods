@@ -241,7 +241,8 @@ type ServerDetails struct {
 	Eip string `json:"eip"`
 	// 浮动IP类型
 	EipMode string `json:"eip_mode"`
-
+	// eipDnat
+	EipDnats []ElasticipDnatShortDesc `json:"eip_dnats"`
 	// 密钥对
 	Keypair string `json:"keypair"`
 

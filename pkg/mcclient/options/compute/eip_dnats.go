@@ -26,6 +26,7 @@ type EipDnatListOptions struct {
 	EipId        string `help:"Filter eip dnat by eip_id"`
 	ExternalPort int    `help:"Filter eip dnat by external_port"`
 	VpcId        string `help:"Filter eip dnat by vpc_id"`
+	ServerId     string `help:"server id"`
 }
 
 func (opts *EipDnatListOptions) Params() (jsonutils.JSONObject, error) {
@@ -40,6 +41,7 @@ type EipDnatCreateOptions struct {
 	EipId        *string `help:"eip id"`
 	ExternalPort *int    `help:"eip port"`
 	VpcId        *string `help:"vpc id"`
+	ServerId     *string `help:"server id"`
 	InternalIP   *string `help:"internal ip"`
 	InternalPort *int    `help:"internal port"`
 	IpProtocol   *string `help:"protocol(udp/tcp)"`

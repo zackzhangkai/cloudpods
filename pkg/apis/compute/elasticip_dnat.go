@@ -42,6 +42,7 @@ type ElasticipDnatCreateInput struct {
 	EipId        string `json:"eip_id"`
 	ExternalPort int    `json:"external_port"`
 	VpcId        string `json:"vpc_id"`
+	ServerId     string `json:"server_id"`
 	InternalIP   string `json:"internal_ip"`
 	InternalPort int    `json:"internal_port"`
 	IpProtocol   string `json:"ip_protocol"`
@@ -68,4 +69,13 @@ type ElasticipDnatListInput struct {
 	EipId        string `json:"eip_id"`
 	ExternalPort int    `json:"external_port"`
 	VpcId        string `json:"vpc_id"`
+	ServerId     string `json:"server_id"`
+}
+
+type ElasticipDnatShortDesc struct {
+	ExternalIp   string `json:"external_ip"`
+	ExternalPort int    `json:"external_port"`
+	IpProtocol   string `json:"ip_protocol"`
+	InternalIP   string `json:"internal_ip"`
+	InternalPort int    `json:"internal_port"`
 }
