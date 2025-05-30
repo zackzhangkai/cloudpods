@@ -5210,28 +5210,34 @@ func (self *SGuest) GetJsonDescAtBaremetal(ctx context.Context, host *SHost) *ap
 	}
 
 	if host.getDiskConfig() != nil {
+		fmt.Println(fmt.Sprintf("disk config is not nil %#v", host.getDiskConfig()))
 		desc.DiskConfig = host.getDiskConfig()
 	}
 
-	netifs := host.GetAllNetInterfaces()
-	desc.Domain = options.Options.DNSDomain
-
-	for _, nic := range netifs {
-		nicDesc := nic.getServerJsonDesc()
-		if len(nicDesc.Ip) > 0 {
-			desc.Nics = append(desc.Nics, nicDesc)
-			if len(nicDesc.Domain) > 0 {
-				desc.Domain = nicDesc.Domain
+	var netifs []SNetInterface
+	if host.GetAllNetInterfaces() != nil {
+		netifs = host.GetAllNetInterfaces()
+		for _, nic := range netifs {
+			nicDesc := nic.getServerJsonDesc()
+			if len(nicDesc.Ip) > 0 {
+				desc.Nics = append(desc.Nics, nicDesc)
+				if len(nicDesc.Domain) > 0 {
+					desc.Domain = nicDesc.Domain
+				}
+			} else {
+				desc.NicsStandby = append(desc.NicsStandby, nicDesc)
 			}
-		} else {
-			desc.NicsStandby = append(desc.NicsStandby, nicDesc)
 		}
 	}
+	desc.Domain = options.Options.DNSDomain
 
 	disks, _ := self.GetGuestDisks()
-	for _, disk := range disks {
-		diskDesc := disk.GetJsonDescAtHost(ctx, host)
-		desc.Disks = append(desc.Disks, diskDesc)
+	if disks != nil {
+
+		for _, disk := range disks {
+			diskDesc := disk.GetJsonDescAtHost(ctx, host)
+			desc.Disks = append(desc.Disks, diskDesc)
+		}
 	}
 
 	tc, _ := self.GetTenantCache(ctx)
@@ -5248,7 +5254,10 @@ func (self *SGuest) GetJsonDescAtBaremetal(ctx context.Context, host *SHost) *ap
 		desc.Pubkey = keypair.PublicKey
 	}
 
-	desc.NetworkRoles = self.getNetworkRoles()
+	if self.getNetworkRoles() != nil {
+
+		desc.NetworkRoles = self.getNetworkRoles()
+	}
 
 	desc.SecurityRules = self.getSecurityGroupsRules()
 	desc.AdminSecurityRules = self.getAdminSecurityRules()

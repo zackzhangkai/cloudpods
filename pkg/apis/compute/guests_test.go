@@ -73,6 +73,7 @@ func TestAppendMetricTags(t *testing.T) {
 				PendingDeleted: false,
 				ScalingGroupId: "",
 				DiskConfig:     (*jsonutils.JSONArray)(nil),
+				//DiskConfig:     (*jsonutils.JSONArray)(nil),
 				//NicsStandby: []*GuestnetworkJsonDesc{
 				//	(*GuestnetworkJsonDesc)(0xc0033ce900),
 				//	(*GuestnetworkJsonDesc)(0xc003760480),
