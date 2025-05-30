@@ -3206,7 +3206,9 @@ func (hh *SHost) GetIRegion(ctx context.Context) (cloudprovider.ICloudRegion, er
 func (hh *SHost) getDiskConfig() jsonutils.JSONObject {
 	bs := hh.GetBaremetalstorage()
 	if bs != nil {
-		return bs.Config
+		if bs.Config != nil {
+			return bs.Config
+		}
 	}
 	return nil
 }

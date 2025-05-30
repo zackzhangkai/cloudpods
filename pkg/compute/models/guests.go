@@ -5220,6 +5220,7 @@ func (self *SGuest) GetJsonDescAtBaremetal(ctx context.Context, host *SHost) *ap
 	}
 
 	if host.getDiskConfig() != nil {
+		fmt.Println(fmt.Sprintf("disk config is not nil %#v", host.getDiskConfig()))
 		desc.DiskConfig = host.getDiskConfig()
 	}
 

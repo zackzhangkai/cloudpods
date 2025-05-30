@@ -333,7 +333,10 @@ func (self *SBaremetalGuestDriver) RequestGuestCreateInsertIso(ctx context.Conte
 func (self *SBaremetalGuestDriver) RequestStartOnHost(ctx context.Context, guest *models.SGuest, host *models.SHost, userCred mcclient.TokenCredential, task taskman.ITask) error {
 	desc := guest.GetJsonDescAtBaremetal(ctx, host)
 	config := jsonutils.NewDict()
+	fmt.Println(fmt.Sprintf("%#v", desc))
+	fmt.Println("debug-01-01")
 	config.Set("desc", jsonutils.Marshal(desc))
+	fmt.Println(jsonutils.Marshal(desc))
 	params := task.GetParams()
 	if params.Length() > 0 {
 		config.Add(params, "params")
