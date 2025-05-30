@@ -5209,7 +5209,9 @@ func (self *SGuest) GetJsonDescAtBaremetal(ctx context.Context, host *SHost) *ap
 		Cpu:         self.VcpuCount,
 	}
 
-	desc.DiskConfig = host.getDiskConfig()
+	if host.getDiskConfig() != nil {
+		desc.DiskConfig = host.getDiskConfig()
+	}
 
 	netifs := host.GetAllNetInterfaces()
 	desc.Domain = options.Options.DNSDomain
