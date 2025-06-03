@@ -16,6 +16,8 @@ package tasks
 
 import (
 	"context"
+	"os/exec"
+	"time"
 
 	"yunion.io/x/jsonutils"
 	"yunion.io/x/log"
@@ -76,8 +78,24 @@ func (self *SBaremetalServerStartTask) WaitForStart(ctx context.Context, args in
 	if err != nil {
 		return errors.Wrap(err, "Wait for start")
 	}
-	log.Infof("%s WaitForStart status=%s", self.GetName(), status)
+	ip := self.Baremetal.GetAccessIp()
+
+	log.Infof("%s WaitForStart status=%s, sshAccessIP=%s", self.GetName(), status, ip)
 	if status == types.POWER_STATUS_ON {
+		// ping IP,如果10分钟还没有ping通，默认设置为启动成功，采用ipmitool的电源设置状态
+		for i := 0; i < 60; i++ {
+			if ip != "" {
+				// 用ping命令来判断是否启动成功
+				cmd := exec.Command("ping", "-c", "1", ip)
+				err := cmd.Run()
+				if err == nil {
+					log.Infof("BaremetalServerStartTask WaitForStart success, ping %s success", ip)
+					break
+				}
+				log.Infof("BaremetalServerStartTask WaitForStart, ping %s fail, has spend time %v S, err: %v ", ip, i*10, err.Error())
+			}
+			time.Sleep(10 * time.Second)
+		}
 		self.SetStage(self.OnStartComplete)
 	}
 	ExecuteTask(self, nil)
