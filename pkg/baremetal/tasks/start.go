@@ -90,6 +90,8 @@ func (self *SBaremetalServerStartTask) WaitForStart(ctx context.Context, args in
 				err := cmd.Run()
 				if err == nil {
 					log.Infof("BaremetalServerStartTask WaitForStart success, ping %s success", ip)
+					// 延迟10S等待ssh启动
+					time.Sleep(10 * time.Second)
 					break
 				}
 				log.Infof("BaremetalServerStartTask WaitForStart, ping %s fail, has spend time %v S, err: %v ", ip, i*10, err.Error())
