@@ -1856,7 +1856,9 @@ func (b *SBaremetalInstance) DoPXEBoot() error {
 	b.ClearSSHConfig()
 	ipmiCli := b.GetIPMITool()
 	if ipmiCli != nil {
-		return ipmitool.DoRebootToPXE(ipmiCli)
+		//return ipmitool.DoRebootToPXE(ipmiCli)
+		// @zackzhangkai
+		return ipmitool.DoReboot(ipmiCli)
 	}
 	return fmt.Errorf("Baremetal %s ipmitool is nil", b.GetId())
 }
