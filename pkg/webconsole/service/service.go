@@ -51,7 +51,7 @@ func StartService() {
 		log.Infof("Auth complete")
 	})
 
-	common_options.StartOptionManager(opts, opts.ConfigSyncPeriodSeconds, api.SERVICE_TYPE, api.SERVICE_VERSION, o.OnOptionsChange)
+	//common_options.StartOptionManager(opts, opts.ConfigSyncPeriodSeconds, api.SERVICE_TYPE, api.SERVICE_VERSION, o.OnOptionsChange)
 
 	if opts.ApiServer == "" {
 		log.Fatalf("--api-server must specified")
