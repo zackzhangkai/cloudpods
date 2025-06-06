@@ -5219,7 +5219,10 @@ func (self *SGuest) GetJsonDescAtBaremetal(ctx context.Context, host *SHost) *ap
 		Cpu:         self.VcpuCount,
 	}
 
-	desc.DiskConfig = host.getDiskConfig()
+	if host.getDiskConfig() != nil {
+		fmt.Println(fmt.Sprintf("disk config is not nil %#v", host.getDiskConfig()))
+		desc.DiskConfig = host.getDiskConfig()
+	}
 
 	self.fixDefaultGateway(ctx, auth.AdminCredential())
 	netifs := host.GetAllNetInterfaces()

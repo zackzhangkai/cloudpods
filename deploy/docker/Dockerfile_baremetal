@@ -1,0 +1,19 @@
+#  docker build --platform linux/amd64 -t swr.cn-central-221.ovaijisuan.com/taichu-studio/baremetal-agent:v1.1 -f deploy/docker/Dockerfile_baremetal . && docker push swr.cn-central-221.ovaijisuan.com/taichu-studio/baremetal-agent:v1.1
+#FROM swr.cn-central-221.ovaijisuan.com/taichu-studio/baremetal-agent:v1.0 AS builder
+FROM registry.cn-beijing.aliyuncs.com/yunionio/alpine-build:3.19.0-go-1.21.10-0 AS builder
+
+WORKDIR /work
+ENV GOPROXY=https://goproxy.cn,direct
+COPY . .
+RUN go build -mod vendor -o bin/baremetal-agent cmd/baremetal-agent/main.go
+
+#FROM registry.cn-beijing.aliyuncs.com/yunionio/onecloud-base:v0.3.5
+FROM registry.cn-beijing.aliyuncs.com/yunionio/baremetal-agent:v3.11.9
+
+WORKDIR /work
+#COPY --from=builder /work/bin/. /opt/yunion/bin/
+RUN rm  /opt/yunion/bin/*
+COPY --from=builder /work/bin/. /opt/yunion/bin/
+
+EXPOSE 5000/tcp
+CMD ["./baremetal-agent"]

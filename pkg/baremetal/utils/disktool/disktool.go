@@ -135,14 +135,26 @@ func (p *Partition) Fsck() error {
 		return fmt.Errorf("filesystem is empty")
 	}
 	cmd := []string{}
+	// cmd1 := []string{}
+	// cmd2 := []string{}
 	if strings.HasPrefix(p.fs, "ext") {
+		log.Infof("e2fsck zack")
+		// cmd1 = []string{"e2fsck", "-f", "-y"}
+		// tune2fs -O ^orphan_file /dev/sda2
+		// cmd1 = []string{"tune2fs", "-O", "^orphan_file"}
 		cmd = []string{fmt.Sprintf("fsck.%s", p.fs), "-f", "-p"}
 	} else if p.fs == "xfs" {
 		cmd = []string{"fsck.xfs"}
 	} else {
 		return fmt.Errorf("Unsupported fsck filesystem: %s", p.fs)
 	}
+	// cmd1 = append(cmd1, p.dev)
+	// _, err := p.Run(strings.Join(cmd1, " "))
+	// if err != nil {
+	// 	return err
+	// }
 	cmd = append(cmd, p.dev)
+	// _, err = p.Run(strings.Join(cmd, " "))
 	_, err := p.Run(strings.Join(cmd, " "))
 	return err
 }

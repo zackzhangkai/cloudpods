@@ -47,6 +47,7 @@ type IRegionDriver interface {
 	IEipDriver
 	ISnapshotDriver
 	ISecurityGroupDriver
+	IEipDnatDriver
 
 	GetDiskResetParams(snapshot *SSnapshot) *jsonutils.JSONDict
 	OnDiskReset(ctx context.Context, userCred mcclient.TokenCredential, disk *SDisk, snapshot *SSnapshot, data jsonutils.JSONObject) error
@@ -290,6 +291,12 @@ type IKubeClusterDriver interface {
 	ValidateCreateKubeNodePoolData(ctx context.Context, userCred mcclient.TokenCredential, ownerId mcclient.IIdentityProvider, input *api.KubeNodePoolCreateInput) (*api.KubeNodePoolCreateInput, error)
 	RequestCreateKubeCluster(ctx context.Context, userCred mcclient.TokenCredential, cluster *SKubeCluster, task taskman.ITask) error
 	RequestCreateKubeNodePool(ctx context.Context, userCred mcclient.TokenCredential, pool *SKubeNodePool, task taskman.ITask) error
+}
+
+type IEipDnatDriver interface {
+	ValidateCreateEipDnatData(ctx context.Context, userCred mcclient.TokenCredential, input api.ElasticipDnatCreateInput) (api.ElasticipDnatCreateInput, error)
+	RequestCreateEipDnat(ctx context.Context, userCred mcclient.TokenCredential, region *SCloudregion, eipDnat *SElasticipDnat, task taskman.ITask) error
+	RequestDeleteEipDnat(ctx context.Context, userCred mcclient.TokenCredential, region *SCloudregion, eipDnat *SElasticipDnat, task taskman.ITask) error
 }
 
 var regionDrivers map[string]IRegionDriver

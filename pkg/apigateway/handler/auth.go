@@ -71,6 +71,7 @@ func (h *AuthHandlers) AddMethods() {
 	h.AddByMethod(GET, nil,
 		NewHP(h.getRegions, "regions"),
 		NewHP(h.getIdpSsoRedirectUri, "sso", "redirect", "<idp_id>"),
+		NewHP(h.getIdpSsoRedirectUri, "sso", "redirect"),
 		NewHP(h.listTotpRecoveryQuestions, "recovery"),
 		NewHP(h.handleSsoLogin, "ssologin"),
 		NewHP(h.handleIdpInitSsoLogin, "ssologin", "<idp_id>"),
@@ -342,7 +343,7 @@ func (h *AuthHandlers) doCredentialLogin(ctx context.Context, req *http.Request,
 	var token mcclient.TokenCredential
 	var err error
 	var tenant string
-	// log.Debugf("doCredentialLogin body: %s", body)
+	log.Infof("doCredentialLogin body: %s", body)
 	cliIp := netutils2.GetHttpRequestIp(req)
 	if body.Contains("username") {
 		if h.preLoginHook != nil {
@@ -371,6 +372,9 @@ func (h *AuthHandlers) doCredentialLogin(ctx context.Context, req *http.Request,
 		idpId, _ := body.GetString("idp_id")
 		redirectUri := getSsoCallbackUrl(ctx, req, idpId)
 		token, err = processSsoLoginData(body, cliIp, redirectUri)
+		if err != nil {
+			log.Errorf("processSSOLoginData err %s", err.Error())
+		}
 		// if err != nil {
 		//	return nil, errors.Wrap(err, "processSsoLoginData")
 		// }
@@ -506,14 +510,14 @@ func saveCookie(w http.ResponseWriter, name, val, domain string, expire time.Tim
 		diff := time.Until(expire)
 		maxAge = int(diff.Seconds())
 	}
-	// log.Println("Set cookie", name, expire, maxAge, val)
+	//log.Println("Set cookie", name, expire, maxAge, val)
 	var valenc string
 	if base64 {
 		valenc = Base64UrlEncode([]byte(val))
 	} else {
 		valenc = val
 	}
-	// log.Printf("Set coookie: %s - %s\n", val, valenc)
+	//log.Printf("Set coookie: %s - %s\n", val, valenc)
 	cookie := &http.Cookie{Name: name, Value: valenc, Path: "/", Expires: expire, MaxAge: maxAge, HttpOnly: false}
 
 	if len(domain) > 0 {

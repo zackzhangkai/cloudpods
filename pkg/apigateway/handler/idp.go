@@ -111,6 +111,29 @@ func (h *AuthHandlers) getIdpSsoRedirectUri(ctx context.Context, w http.Response
 	state := base64.URLEncoding.EncodeToString([]byte(query.String()))
 	redirectUri := getSsoCallbackUrl(ctx, req, idpId)
 	s := auth.GetAdminSession(ctx, FetchRegion(req))
+	if query.Contains("idp_type") {
+		idpType, err := query.GetString("idp_type")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "no idp_type")
+			return
+		}
+		listParams := jsonutils.NewDict()
+		err = listParams.Add(jsonutils.NewString(idpType), "driver")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "generate params fail")
+			return
+		}
+		result, err := modules.IdentityProviders.List(s, listParams)
+		if err != nil || result == nil || len(result.Data) == 0 {
+			httperrors.InvalidCredentialError(ctx, w, "list driver %s err", idpType)
+			return
+		}
+		idpId, err = result.Data[0].GetString("id")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "get idp_id fail")
+			return
+		}
+	}
 	input := api.GetIdpSsoRedirectUriInput{
 		RedirectUri: redirectUri,
 		State:       state,
@@ -156,8 +179,34 @@ func (h *AuthHandlers) handleIdpInitSsoLogin(ctx context.Context, w http.Respons
 }
 
 func (h *AuthHandlers) handleSsoLogin(ctx context.Context, w http.ResponseWriter, req *http.Request) {
-
-	h.internalSsoLogin(ctx, w, req, "", "")
+	query, _ := jsonutils.ParseQueryString(req.URL.RawQuery)
+	var idpId, idpDriver string
+	if query.Contains("idp_type") {
+		idpType, err := query.GetString("idp_type")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "no idp_type")
+			return
+		}
+		idpDriver = idpType
+		listParams := jsonutils.NewDict()
+		err = listParams.Add(jsonutils.NewString(idpType), "driver")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "generate params fail")
+			return
+		}
+		s := auth.GetAdminSession(ctx, FetchRegion(req))
+		result, err := modules.IdentityProviders.List(s, listParams)
+		if err != nil || result == nil || len(result.Data) == 0 {
+			httperrors.InvalidCredentialError(ctx, w, "list driver %s err", idpType)
+			return
+		}
+		idpId, err = result.Data[0].GetString("id")
+		if err != nil {
+			httperrors.InvalidCredentialError(ctx, w, "get idp_id fail")
+			return
+		}
+	}
+	h.internalSsoLogin(ctx, w, req, idpId, idpDriver)
 }
 
 func (h *AuthHandlers) internalSsoLogin(ctx context.Context, w http.ResponseWriter, req *http.Request, idpId, idpDriver string) {
@@ -166,6 +215,8 @@ func (h *AuthHandlers) internalSsoLogin(ctx context.Context, w http.ResponseWrit
 	idpState := getCookie(req, "idp_state")
 	idpReferer := getCookie(req, "idp_referer")
 	idpLinkUser := getCookie(req, "idp_link_user")
+	query, _ := jsonutils.ParseQueryString(req.URL.RawQuery)
+	noDirect, _ := query.Bool("no_redirect")
 
 	if len(idpIdC) > 0 {
 		idpId = idpIdC
@@ -256,16 +307,25 @@ func (h *AuthHandlers) internalSsoLogin(ctx context.Context, w http.ResponseWrit
 			referer = getSsoAuthCallbackUrl()
 		}
 	}
-	refererUrl, _ := url.Parse(referer)
-	if refererUrl == nil && len(idpReferer) > 0 {
-		refererUrl, _ = url.Parse(idpReferer)
+	if noDirect {
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			appsrv.Send(w, err.Error())
+		} else {
+			appsrv.Send(w, "")
+		}
+	} else {
+		refererUrl, _ := url.Parse(referer)
+		if refererUrl == nil && len(idpReferer) > 0 {
+			refererUrl, _ = url.Parse(idpReferer)
+		}
+		if refererUrl == nil {
+			httperrors.InvalidInputError(ctx, w, "empty referer link")
+			return
+		}
+		redirUrl := generateRedirectUrl(refererUrl, idpStateQs, err, idpId, idpUserId)
+		appsrv.SendRedirect(w, redirUrl)
 	}
-	if refererUrl == nil {
-		httperrors.InvalidInputError(ctx, w, "empty referer link")
-		return
-	}
-	redirUrl := generateRedirectUrl(refererUrl, idpStateQs, err, idpId, idpUserId)
-	appsrv.SendRedirect(w, redirUrl)
 }
 
 func generateRedirectUrl(originUrl *url.URL, stateQs jsonutils.JSONObject, err error, idpId, idpUserId string) string {

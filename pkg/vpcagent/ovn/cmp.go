@@ -41,7 +41,9 @@ func cmp(db *ovn_nb.OVNNorthbound, ocver string, irows ...types.IRow) (bool, []s
 	// mark them anyway even if not all found, to avoid the destroy
 	// call at sweep stage
 	for _, irowFound := range irowsFound {
-		irowFound.SetExternalId(externalKeyOcVersion, ocver)
+		if irowFound.HasExternalIds() {
+			irowFound.SetExternalId(externalKeyOcVersion, ocver)
+		}
 	}
 	if len(irowsFound) == len(irows) {
 		return true, nil

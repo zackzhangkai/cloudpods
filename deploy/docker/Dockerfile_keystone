@@ -1,0 +1,13 @@
+FROM registry.cn-beijing.aliyuncs.com/yunionio/alpine-build:3.19.0-go-1.21.10-0 AS builder
+
+WORKDIR /work
+ENV GOPROXY=https://goproxy.cn,direct
+COPY . .
+RUN go build -mod vendor -o bin/keystone cmd/keystone/main.go
+
+FROM registry.cn-beijing.aliyuncs.com/yunionio/onecloud-base:v0.3.5
+WORKDIR /work
+COPY --from=builder /work/bin/. /opt/yunion/bin/
+
+EXPOSE 5000/tcp
+CMD ["./keystone"]

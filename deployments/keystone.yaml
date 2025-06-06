@@ -1,0 +1,130 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: keystone
+    app.kubernetes.io/component: keystone
+    app.kubernetes.io/instance: onecloud-cluster-cmsr
+    app.kubernetes.io/managed-by: onecloud-operator
+    app.kubernetes.io/name: onecloud-cluster
+  name: default-keystone
+  namespace: onecloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keystone
+      app.kubernetes.io/component: keystone
+      app.kubernetes.io/instance: onecloud-cluster-cmsr
+      app.kubernetes.io/managed-by: onecloud-operator
+      app.kubernetes.io/name: onecloud-cluster
+  template:
+    metadata:
+      labels:
+        app: keystone
+        app.kubernetes.io/component: keystone
+        app.kubernetes.io/instance: onecloud-cluster-cmsr
+        app.kubernetes.io/managed-by: onecloud-operator
+        app.kubernetes.io/name: onecloud-cluster
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: onecloud.yunion.io/controller
+                operator: In
+                values:
+                - enable
+      containers:
+      - command:
+        - /opt/yunion/bin/keystone
+        - --config
+        - /etc/yunion/keystone.conf
+        env:
+        - name: LOG_LEVEL
+          value: "true"
+        image: registry.cn-beijing.aliyuncs.com/yunionio/keystone:v3.11.8
+        imagePullPolicy: IfNotPresent
+        name: keystone
+        ports:
+        - containerPort: 30500
+          name: public
+          protocol: TCP
+        - containerPort: 30357
+          name: admin
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 2
+          httpGet:
+            path: /ping
+            port: 30500
+            scheme: HTTPS
+          initialDelaySeconds: 15
+          periodSeconds: 5
+          successThreshold: 3
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: 10667m
+            memory: 16845Mi
+          requests:
+            cpu: 10m
+            memory: 10Mi
+        volumeMounts:
+        - mountPath: /etc/yunion/pki
+          name: certs
+          readOnly: true
+        - mountPath: /etc/yunion
+          name: config
+          readOnly: true
+        - mountPath: /etc/localtime
+          name: date-config
+      dnsPolicy: ClusterFirst
+      imagePullSecrets:
+        - name: ee
+      initContainers:
+      - command:
+        - /opt/yunion/bin/keystone
+        - --config
+        - /etc/yunion/keystone.conf
+        - --auto-sync-table
+        - --exit-after-db-init
+        image: registry.cn-beijing.aliyuncs.com/yunionio/keystone:v3.11.8
+        imagePullPolicy: IfNotPresent
+        name: init
+        resources: {}
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /etc/yunion/pki
+          name: certs
+          readOnly: true
+        - mountPath: /etc/yunion
+          name: config
+          readOnly: true
+        - mountPath: /etc/localtime
+          name: date-config
+      volumes:
+      - name: certs
+        secret:
+          defaultMode: 420
+          items:
+          - key: ca.crt
+            path: ca.crt
+          - key: service.crt
+            path: service.crt
+          - key: service.key
+            path: service.key
+          secretName: default-certs
+      - configMap:
+          defaultMode: 420
+          items:
+          - key: config
+            path: keystone.conf
+          name: default-keystone
+        name: config
+      - hostPath:
+          path: /etc/localtime
+          type: ""
+        name: date-config
