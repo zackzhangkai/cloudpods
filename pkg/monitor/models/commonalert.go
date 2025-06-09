@@ -242,7 +242,7 @@ func (man *SCommonAlertManager) ValidateCreateData(
 			return data, httperrors.NewInputParameterError("Invalid AlertType: %s", data.AlertType)
 		}
 	}
-	var err = man.ValidateMetricQuery(&data.CommonMetricInputQuery, data.Scope, ownerId)
+	var err = man.ValidateMetricQuery(&data.CommonMetricInputQuery, data.Scope, ownerId, true)
 	if err != nil {
 		return data, errors.Wrap(err, "metric query error")
 	}
@@ -293,14 +293,14 @@ func (man *SCommonAlertManager) genName(ctx context.Context, ownerId mcclient.II
 	return name, nil
 }
 
-func (man *SCommonAlertManager) ValidateMetricQuery(metricRequest *monitor.CommonMetricInputQuery, scope string, ownerId mcclient.IIdentityProvider) error {
+func (man *SCommonAlertManager) ValidateMetricQuery(metricRequest *monitor.CommonMetricInputQuery, scope string, ownerId mcclient.IIdentityProvider, isAlert bool) error {
 	for _, q := range metricRequest.MetricQuery {
 		metriInputQuery := monitor.MetricQueryInput{
 			From:     metricRequest.From,
 			To:       metricRequest.To,
 			Interval: metricRequest.Interval,
 		}
-		setDefaultValue(q.AlertQuery, &metriInputQuery, scope, ownerId)
+		setDefaultValue(q.AlertQuery, &metriInputQuery, scope, ownerId, isAlert)
 		err := UnifiedMonitorManager.ValidateInputQuery(q.AlertQuery, &metriInputQuery)
 		if err != nil {
 			return err
@@ -792,8 +792,10 @@ func (alert *SCommonAlert) GetCommonAlertMetricDetailsFromAlertCondition(index i
 	return metricDetails
 }
 
-func getCommonAlertMetricDetailsFromCondition(cond *monitor.AlertCondition,
-	metricDetails *monitor.CommonAlertMetricDetails) {
+func getCommonAlertMetricDetailsFromCondition(
+	cond *monitor.AlertCondition,
+	metricDetails *monitor.CommonAlertMetricDetails,
+) {
 	cmp := ""
 	switch cond.Evaluator.Type {
 	case "gt":
@@ -1047,7 +1049,7 @@ func (alert *SCommonAlert) ValidateUpdateData(
 		}
 		scope, _ := data.GetString("scope")
 		ownerId := CommonAlertManager.GetOwnerId(ctx, userCred, data)
-		err = CommonAlertManager.ValidateMetricQuery(metricQuery, scope, ownerId)
+		err = CommonAlertManager.ValidateMetricQuery(metricQuery, scope, ownerId, true)
 		if err != nil {
 			return data, errors.Wrap(err, "metric query error")
 		}
@@ -1529,6 +1531,21 @@ func (alert *SCommonAlert) GetAlertRule(settings *monitor.AlertSetting, index in
 		rule.SilentPeriod = fmt.Sprintf("%dm", silentPeriod/60)
 	}
 	return rule
+}
+
+func (alert *SCommonAlert) GetResourceAlert(resourceId string, metric string) (*SMonitorResourceAlert, error) {
+	return MonitorResourceAlertManager.GetResourceAlert(alert.GetId(), resourceId, metric)
+}
+
+func (alert *SCommonAlert) IsResourceMetricAlerting(resourceId string, metric string) (bool, error) {
+	ra, err := alert.GetResourceAlert(resourceId, metric)
+	if err != nil {
+		return false, errors.Wrapf(err, "GetResourceAlert")
+	}
+	if ra.AlertState == string(monitor.AlertStateAlerting) {
+		return true, nil
+	}
+	return false, nil
 }
 
 var fileSize = []string{"bps", "Bps", "byte"}

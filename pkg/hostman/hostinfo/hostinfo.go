@@ -351,6 +351,42 @@ func (h *SHostInfo) parseConfig() error {
 	return nil
 }
 
+func (h *SHostInfo) getIoSchedulerSupported(scheduler string, supportedSchedulers []string) (string, map[string]string) {
+	// IoScheduler default to none scheduler
+	ioParams := make(map[string]string, 0)
+	switch scheduler {
+	case "deadline":
+		if utils.IsInStringArray("mq-deadline", supportedSchedulers) {
+			scheduler = "mq-deadline"
+		} else if utils.IsInStringArray("deadline", supportedSchedulers) {
+			scheduler = "deadline"
+		} else {
+			scheduler = "none"
+		}
+	case "cfq":
+		if utils.IsInStringArray("bfq", supportedSchedulers) {
+			scheduler = "bfq"
+		} else if utils.IsInStringArray("cfq", supportedSchedulers) {
+			scheduler = "cfq"
+		} else {
+			scheduler = "none"
+		}
+	default:
+		if !utils.IsInStringArray(scheduler, supportedSchedulers) {
+			scheduler = "none"
+		}
+	}
+	ioParams["queue/scheduler"] = scheduler
+	switch scheduler {
+	case "cfq":
+		ioParams["queue/iosched/group_isolation"] = "1"
+		ioParams["queue/iosched/slice_idle"] = "0"
+		ioParams["queue/iosched/group_idle"] = "0"
+		ioParams["queue/iosched/quantum"] = "32"
+	}
+	return scheduler, ioParams
+}
+
 func (h *SHostInfo) prepareEnv() error {
 	if err := h.fixPathEnv(); err != nil {
 		return errors.Wrap(err, "Fix path environment")
@@ -382,44 +418,21 @@ func (h *SHostInfo) prepareEnv() error {
 	}
 
 	supportedSchedulers, _ := fileutils2.GetAllBlkdevsIoSchedulers()
-	// IoScheduler default to none scheduler
-	ioParams := make(map[string]string, 0)
-	switch options.HostOptions.BlockIoScheduler {
-	case "deadline":
-		if utils.IsInStringArray("mq-deadline", supportedSchedulers) {
-			h.IoScheduler = "mq-deadline"
-		} else if utils.IsInStringArray("deadline", supportedSchedulers) {
-			h.IoScheduler = "deadline"
-		} else {
-			h.IoScheduler = "none"
-		}
-	case "cfq":
-		if utils.IsInStringArray("bfq", supportedSchedulers) {
-			h.IoScheduler = "bfq"
-		} else if utils.IsInStringArray("cfq", supportedSchedulers) {
-			h.IoScheduler = "cfq"
-		} else {
-			h.IoScheduler = "none"
-		}
-	default:
-		if utils.IsInStringArray(options.HostOptions.BlockIoScheduler, supportedSchedulers) {
-			h.IoScheduler = options.HostOptions.BlockIoScheduler
-		} else {
-			h.IoScheduler = "none"
-		}
+	log.Infof("supported io schedulers %v", supportedSchedulers)
+	// set hdd block devices io scheduler
+	{
+		hddIoScheduler, ioParams := h.getIoSchedulerSupported(options.HostOptions.BlockIoScheduler, supportedSchedulers)
+		log.Infof("HDD I/O Scheduler switch to %s", hddIoScheduler)
+		fileutils2.ChangeHddBlkdevsParams(ioParams)
+		h.IoScheduler = hddIoScheduler
+	}
+	// set ssd block devices io scheduler
+	{
+		ssdIoScheduler, ioParams := h.getIoSchedulerSupported(options.HostOptions.SsdBlockIoScheduler, supportedSchedulers)
+		log.Infof("SSD I/O Scheduler switch to %s", ssdIoScheduler)
+		fileutils2.ChangeSsdBlkdevsParams(ioParams)
 	}
 
-	log.Infof("I/O Scheduler switch to %s", h.IoScheduler)
-
-	ioParams["queue/scheduler"] = h.IoScheduler
-	switch h.IoScheduler {
-	case "cfq":
-		ioParams["queue/iosched/group_isolation"] = "1"
-		ioParams["queue/iosched/slice_idle"] = "0"
-		ioParams["queue/iosched/group_idle"] = "0"
-		ioParams["queue/iosched/quantum"] = "32"
-	}
-	fileutils2.ChangeAllBlkdevsParams(ioParams)
 	_, err = procutils.NewRemoteCommandAsFarAsPossible("modprobe", "tun").Output()
 	if err != nil {
 		return errors.Wrap(err, "Failed to activate tun/tap device")
@@ -996,7 +1009,7 @@ func (h *SHostInfo) detectQemuCapabilities(version string) error {
 	var machineInfoList = make([]monitor.MachineInfo, 0)
 	err = res.Unmarshal(&machineInfoList, "return")
 	if err != nil {
-		return errors.Errorf("failed unmarshal machineinfo return %s: %s", segs[3], err)
+		return errors.Wrapf(err, "failed unmarshal machineinfo return %s", res.PrettyString())
 	}
 	h.qemuMachineInfoList = machineInfoList
 	qemuCaps := &QemuCaps{
@@ -1692,7 +1705,7 @@ func (h *SHostInfo) ensureNicsHostwires(hostInfo *api.HostDetails) error {
 func (h *SHostInfo) isVirtualFunction(nic string) bool {
 	physPortName, err := fileutils2.FileGetContents(path.Join("/sys/class/net", nic, "phys_port_name"))
 	if err != nil {
-		log.Warningf("failed get nic %s phys_port_name: %s", nic, err)
+		// log.Warningf("failed get nic %s phys_port_name: %s", nic, err)
 		return false
 	}
 	if strings.Contains(physPortName, "vf") {
@@ -1708,13 +1721,15 @@ func (h *SHostInfo) uploadNetworkInfo() error {
 	if err != nil {
 		return errors.Wrap(err, "parse physical nics info")
 	}
-	for _, pnic := range phyNics {
+	for i, pnic := range phyNics {
 		if h.isVirtualFunction(pnic.Dev) {
+			log.Warningf("phyNics %d %#v is a virtual function", i, pnic)
 			continue
 		}
 		nic := h.getMatchNic(pnic.Mac.String(), 1)
 		if nic != nil {
 			// no need to report managed NIC
+			log.Warningf("phyNics %d %#v is managed interface", i, pnic)
 			continue
 		}
 		// only report unmanaged physical NIC
@@ -2349,6 +2364,7 @@ func (h *SHostInfo) OnCatalogChanged(catalog mcclient.KeystoneServiceCatalogV3) 
 	telegraf := system_service.GetService("telegraf")
 	conf := map[string]interface{}{}
 	conf["hostname"] = h.getHostname()
+	conf["server_path"] = options.HostOptions.ServersPath
 	conf["tags"] = map[string]string{
 		"id":                                  h.HostId,
 		"host_id":                             h.HostId,
@@ -2367,8 +2383,22 @@ func (h *SHostInfo) OnCatalogChanged(catalog mcclient.KeystoneServiceCatalogV3) 
 	conf["nics"] = h.getNicsTelegrafConf()
 	urls, _ := s.GetServiceURLs("kafka", defaultEndpointType)
 	if len(urls) > 0 {
-		conf["kafka"] = map[string]interface{}{"brokers": urls, "topic": "telegraf"}
+		kafkaConf := map[string]interface{}{
+			"brokers": urls,
+			"topic":   options.HostOptions.TelegrafKafkaOutputTopic,
+		}
+		if len(options.HostOptions.TelegrafKafkaOutputSaslUsername) > 0 {
+			kafkaConf["sasl_username"] = options.HostOptions.TelegrafKafkaOutputSaslUsername
+		}
+		if len(options.HostOptions.TelegrafKafkaOutputSaslPassword) > 0 {
+			kafkaConf["sasl_password"] = options.HostOptions.TelegrafKafkaOutputSaslPassword
+		}
+		if len(options.HostOptions.TelegrafKafkaOutputSaslMechanism) > 0 {
+			kafkaConf["sasl_mechanism"] = options.HostOptions.TelegrafKafkaOutputSaslMechanism
+		}
+		conf["kafka"] = kafkaConf
 	}
+
 	tsdb, _ := tsdb.GetDefaultServiceSource(s, defaultEndpointType)
 	if tsdb != nil && len(tsdb.URLs) > 0 {
 		conf[apis.SERVICE_TYPE_INFLUXDB] = map[string]interface{}{
@@ -2378,6 +2408,7 @@ func (h *SHostInfo) OnCatalogChanged(catalog mcclient.KeystoneServiceCatalogV3) 
 		}
 	}
 	if !reflect.DeepEqual(telegraf.GetConf(), conf) || (!strings.Contains(svcs, "telegraf") && !telegraf.IsActive()) {
+		log.Infof("telegraf configuration change, to reload ...")
 		log.Debugf("telegraf config: %s", conf)
 		telegraf.SetConf(conf)
 		if !strings.Contains(svcs, "telegraf") {
@@ -2385,6 +2416,8 @@ func (h *SHostInfo) OnCatalogChanged(catalog mcclient.KeystoneServiceCatalogV3) 
 		} else {
 			telegraf.BgReloadConf(conf)
 		}
+	} else {
+		log.Debugf("telegraf configuration no change")
 	}
 
 	/*urls, _ = catalog.GetServiceURLs("elasticsearch",

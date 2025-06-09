@@ -222,7 +222,7 @@ func (self *SUnifiedMonitorManager) PerformQuery(ctx context.Context, userCred m
 		if ownId == nil {
 			ownId = userCred
 		}
-		setDefaultValue(q, inputQuery, scope, ownId)
+		setDefaultValue(q, inputQuery, scope, ownId, false)
 		if err := self.ValidateInputQuery(q, inputQuery); err != nil {
 			return nil, errors.Wrapf(err, "ValidateInputQuery")
 		}
@@ -336,6 +336,7 @@ func doQuery(userCred mcclient.TokenCredential, query monitor.MetricQueryInput) 
 		}
 		if q.ResultReducer != nil {
 			condition.Reducer = *q.ResultReducer
+			condition.ReducerOrder = q.ResultReducerOrder
 		}
 		conds = append(conds, &condition)
 	}
@@ -382,15 +383,18 @@ func (self *SUnifiedMonitorManager) ValidateInputQuery(query *monitor.AlertQuery
 	return validators.ValidateSelectOfMetricQuery(*query)
 }
 
-func setDefaultValue(query *monitor.AlertQuery, inputQuery *monitor.MetricQueryInput,
-	scope string, ownerId mcclient.IIdentityProvider) {
+func setDefaultValue(
+	query *monitor.AlertQuery,
+	inputQuery *monitor.MetricQueryInput,
+	scope string, ownerId mcclient.IIdentityProvider,
+	isAlert bool) {
 	query.From = inputQuery.From
 	query.To = inputQuery.To
 	query.Model.Interval = inputQuery.Interval
 
 	metricMeasurement, _ := MetricMeasurementManager.GetCache().Get(query.Model.Measurement)
 
-	//checkQueryGroupBy(query, inputQuery)
+	checkQueryGroupBy(query, inputQuery, isAlert)
 
 	if len(inputQuery.Interval) != 0 {
 		query.Model.GroupBy = append(query.Model.GroupBy,
@@ -426,16 +430,9 @@ func setDefaultValue(query *monitor.AlertQuery, inputQuery *monitor.MetricQueryI
 		query.Model.Database = database
 	}
 
-	for i, sel := range query.Model.Selects {
-		if len(sel) > 1 {
-			continue
-		}
-		/*sel = append(sel, monitor.MetricQueryPart{
-			Type:   "mean",
-			Params: []string{},
-		})*/
-		query.Model.Selects[i] = sel
-	}
+	drv, _ := DataSourceManager.GetTSDBDriver()
+	query = drv.FillSelect(query, isAlert)
+
 	var projectId, domainId string
 	switch rbacscope.TRbacScope(scope) {
 	case rbacscope.ScopeProject:
@@ -483,7 +480,7 @@ func setDefaultValue(query *monitor.AlertQuery, inputQuery *monitor.MetricQueryI
 	}
 }
 
-func checkQueryGroupBy(query *monitor.AlertQuery, inputQuery *monitor.MetricQueryInput) {
+func checkQueryGroupBy(query *monitor.AlertQuery, inputQuery *monitor.MetricQueryInput, isAlert bool) {
 	if len(query.Model.GroupBy) != 0 {
 		return
 	}
@@ -493,18 +490,10 @@ func checkQueryGroupBy(query *monitor.AlertQuery, inputQuery *monitor.MetricQuer
 	}
 	tagId := ""
 	if metricMeasurement != nil {
-		tagId = monitor.MEASUREMENT_TAG_ID[metricMeasurement.ResType]
+		tagId = monitor.GetMeasurementTagIdKeyByResType(metricMeasurement.ResType)
 	}
-	if len(tagId) == 0 || (len(inputQuery.Slimit) != 0 && len(inputQuery.Soffset) != 0) {
-		tagId = "*"
-	}
-	if tagId != "" {
-		query.Model.GroupBy = append(query.Model.GroupBy,
-			monitor.MetricQueryPart{
-				Type:   "field",
-				Params: []string{tagId},
-			})
-	}
+	drv, _ := DataSourceManager.GetTSDBDriver()
+	query = drv.FillGroupBy(query, inputQuery, tagId, isAlert)
 }
 
 func fillSerieTags(series *monitor.TimeSeriesSlice) {

@@ -353,6 +353,7 @@ func (self *SInstance) DetachDisk(ctx context.Context, diskId string) error {
 func (self *SInstance) MigrateVM(hostId string) error {
 	input := api.GuestMigrateInput{}
 	input.PreferHost = hostId
+	input.PreferHostId = hostId
 	_, err := self.host.zone.region.perform(&modules.Servers, self.Id, "migrate", input)
 	return err
 }
@@ -360,8 +361,10 @@ func (self *SInstance) MigrateVM(hostId string) error {
 func (self *SInstance) LiveMigrateVM(hostId string) error {
 	input := api.GuestLiveMigrateInput{}
 	input.PreferHost = hostId
-	skipCpuCheck := true
-	input.SkipCpuCheck = &skipCpuCheck
+	input.PreferHostId = hostId
+	skipCheck := true
+	input.SkipCpuCheck = &skipCheck
+	input.SkipKernelCheck = &skipCheck
 	_, err := self.host.zone.region.perform(&modules.Servers, self.Id, "live-migrate", input)
 	return err
 }
@@ -490,13 +493,17 @@ func (self *SRegion) CreateInstance(hostId, hypervisor string, opts *cloudprovid
 	input := api.ServerCreateInput{
 		ServerConfigs: &api.ServerConfigs{},
 	}
-	input.Name = opts.Name
+	input.GenerateName = opts.Name
 	input.Hostname = opts.Hostname
 	input.Description = opts.Description
 	input.InstanceType = opts.InstanceType
 	input.VcpuCount = opts.Cpu
 	input.VmemSize = opts.MemoryMB
 	input.Password = opts.Password
+	if len(input.Password) == 0 {
+		resetPasswd := false
+		input.ResetPassword = &resetPasswd
+	}
 	input.PublicIpBw = opts.PublicIpBw
 	input.PublicIpChargeType = string(opts.PublicIpChargeType)
 	input.ProjectId = opts.ProjectId
@@ -544,7 +551,7 @@ type SMetricData struct {
 }
 
 func (cli *SCloudpodsClient) GetMetrics(opts *cloudprovider.MetricListOptions) ([]cloudprovider.MetricValues, error) {
-	brandArr := []string{"OneCloud", "VMware"}
+	brandArr := []string{"OneCloud"}
 	metrics := []SMetricData{}
 	usefulResourceType := []cloudprovider.TResourceType{cloudprovider.METRIC_RESOURCE_TYPE_HOST, cloudprovider.METRIC_RESOURCE_TYPE_SERVER}
 	isUse, _ := utils.InArray(opts.ResourceType, usefulResourceType)

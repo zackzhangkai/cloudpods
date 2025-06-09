@@ -606,10 +606,10 @@ func (l *sLinuxRootFs) PrepareFsForTemplate(rootFs IDiskPartition) error {
 		}
 	}
 	for _, dir := range []string{
-		"/var/spool",
+		// "/var/spool",
 		"/var/run",
 		"/run",
-		"/usr/local/var/spool",
+		// "/usr/local/var/spool",
 		"/usr/local/var/run",
 		"/etc/openvswitch",
 	} {
@@ -1314,6 +1314,11 @@ func (r *sRedhatLikeRootFs) Centos5DeployNetworkingScripts(rootFs IDiskPartition
 func getMainNic(nics []*types.SServerNic) *types.SServerNic {
 	for i := range nics {
 		if nics[i].IsDefault {
+			return nics[i]
+		}
+	}
+	for i := range nics {
+		if len(nics[i].Gateway) > 0 {
 			return nics[i]
 		}
 	}
