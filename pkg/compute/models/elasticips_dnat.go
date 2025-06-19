@@ -128,9 +128,6 @@ func (self *SElasticipDnat) StartEipDnatDeleteTask(ctx context.Context, userCred
 
 func (self *SElasticipDnat) ValidateUpdateData(ctx context.Context, userCred mcclient.TokenCredential, query jsonutils.JSONObject, input api.EipDnatUpdateInput) (api.EipDnatUpdateInput, error) {
 	log.Infof("SElasticipDnat ValidateUpdateData")
-	if input.VpcId == api.DEFAULT_VPC_ID {
-		return input, httperrors.NewForbiddenError("Not support for default vpc")
-	}
 	_vpc, err := validators.ValidateModel(ctx, userCred, VpcManager, &input.VpcId)
 	if err != nil {
 		return input, err
@@ -224,9 +221,6 @@ func (self *SElasticipDnat) GetServer() (*SGuest, error) {
 
 func (manager *SElasticipDnatManager) ValidateCreateData(ctx context.Context, userCred mcclient.TokenCredential, ownerId mcclient.IIdentityProvider, query jsonutils.JSONObject, input *api.ElasticipDnatCreateInput) (*api.ElasticipDnatCreateInput, error) {
 	log.Infof("SElasticipDnat ValidateCreateData")
-	if input.VpcId == api.DEFAULT_VPC_ID {
-		return nil, httperrors.NewForbiddenError("Not support for default vpc")
-	}
 	_vpc, err := validators.ValidateModel(ctx, userCred, VpcManager, &input.VpcId)
 	if err != nil {
 		return nil, err
