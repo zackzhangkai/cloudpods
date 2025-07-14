@@ -205,6 +205,9 @@ func (r *SBaseRedfishClient) Probe(ctx context.Context) error {
 	if len(r.Registries) == 0 {
 		return errors.Wrap(httperrors.ErrNotFound, "no url found")
 	}
+	if _, _, err = r.GetSystemInfo(ctx); err != nil {
+		return errors.Wrap(err, "GetSystemInfo")
+	}
 	return nil
 }
 

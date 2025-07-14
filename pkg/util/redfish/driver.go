@@ -120,6 +120,6 @@ func NewRedfishDriver(ctx context.Context, endpoint string, username, password s
 		log.Infof("Use generic Redfish REST Api Driver for endpoint %q", endpoint)
 		return drv
 	}
-	log.Errorf("No Redfish driver found of endpoint %q", endpoint)
+	log.Warningf("No Redfish driver found of endpoint %q", endpoint)
 	return nil
 }
