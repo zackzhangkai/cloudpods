@@ -104,6 +104,9 @@ func (r *SHpRestApi) Probe(ctx context.Context) error {
 	if r.IsDebug {
 		log.Debugf("%s", resp.PrettyString())
 	}
+	if _, _, err = r.GetSystemInfo(ctx); err != nil {
+		return errors.Wrap(err, "GetSystemInfo")
+	}
 	return nil
 }
 
