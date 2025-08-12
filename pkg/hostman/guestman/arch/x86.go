@@ -137,6 +137,7 @@ func (x86 *X86) GenerateCpuDesc(cpus uint, cpuMax uint, s KVMGuestInstance) (*de
 	var accel, cpuType, vendor, level string
 	var features = make(map[string]bool, 0)
 	if s.IsKvmSupport() {
+		features["host-phys-bits"] = true
 		if isCPUIntel {
 			vendor = "GenuineIntel"
 		} else if isCPUAMD {
