@@ -111,7 +111,7 @@ func (r *SDHCPRelay) Relay(pkt dhcp.Packet, addr *net.UDPAddr, intf *net.Interfa
 		return nil, nil
 	}
 
-	log.Infof("Receive DHCP Relay Rquest FROM %s %s", addr.IP, pkt.CHAddr())
+	// log.Debugf("Receive DHCP Relay Rquest FROM %s %s", addr.IP, pkt.CHAddr())
 	// clean cache first
 	var now = time.Now().Add(time.Second * -30)
 	r.cache.Range(func(key, value interface{}) bool {

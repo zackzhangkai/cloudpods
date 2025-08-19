@@ -49,9 +49,10 @@ func (self *SBaremetalServerStartTask) DoBoot(ctx context.Context, args interfac
 	if self.Baremetal.HasBMC() {
 		conf := self.Baremetal.GetRawIPMIConfig()
 		if !conf.CdromBoot {
-			err := self.Baremetal.DoPXEBoot()
+			// err := self.Baremetal.DoPXEBoot()
+			err := self.Baremetal.DoDiskBoot()
 			if err != nil {
-				return errors.Wrap(err, "DoPXEBoot")
+				return errors.Wrap(err, "DoDiskBoot")
 			}
 		} else {
 			err := self.Baremetal.DoRedfishPowerOn()
