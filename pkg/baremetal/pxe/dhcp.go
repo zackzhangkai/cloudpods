@@ -164,7 +164,7 @@ func (h *DHCPHandler) newRequest(pkt dhcp.Packet, man IBaremetalManager) (*dhcpR
 	req.ClientArch = cliArch
 	req.NetworkInterfaceIdent = netIfIdent
 	req.ClientGuid = cliUUIDStr
-	log.Debugf("Client GUID: %s", req.ClientGuid)
+	// log.Debugf("Client GUID: %s", req.ClientGuid)
 	return req, err
 }
 
@@ -197,7 +197,7 @@ func (req *dhcpRequest) fetchConfig(ctx context.Context, session *mcclient.Clien
 	if len(netConf.GuestDhcp) > 0 {
 		dhcpAddrList = strings.Split(netConf.GuestDhcp, ",")
 	}
-	log.Debugf("find network config %#v, dhcpAddrList %s", netConf, dhcpAddrList)
+	// log.Debugf("find network config %#v, dhcpAddrList %s", netConf, dhcpAddrList)
 
 	// TODO: set cache for netConf
 	if req.isPXERequest() {
