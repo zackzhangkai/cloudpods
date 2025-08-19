@@ -977,7 +977,7 @@ func (b *SBaremetalInstance) SyncServerStatus(status string) {
 func (b *SBaremetalInstance) GetNics() []types.SNic {
 	nics := []types.SNic{}
 	err := b.desc.Unmarshal(&nics, "nic_info")
-	log.Infof("Get nics %v", nics)
+	log.V(4).Debugf("Get nics %v", nics)
 	if err != nil {
 		log.Errorf("Unmarshal desc to get nics error: %v", err)
 		return nil
@@ -1851,14 +1851,24 @@ func (b *SBaremetalInstance) GetIPMILanChannel() uint8 {
 	return conf.LanChannel
 }
 
+func (b *SBaremetalInstance) DoDiskBoot() error {
+	log.Infof("Do DISK Boot ........., wait")
+	b.ClearSSHConfig()
+	ipmiCli := b.GetIPMITool()
+	if ipmiCli != nil {
+		return ipmitool.DoRebootToDisk(ipmiCli)
+	}
+	return fmt.Errorf("Baremetal %s ipmitool is nil", b.GetId())
+}
+
 func (b *SBaremetalInstance) DoPXEBoot() error {
 	log.Infof("Do PXE Boot ........., wait")
 	b.ClearSSHConfig()
 	ipmiCli := b.GetIPMITool()
 	if ipmiCli != nil {
-		//return ipmitool.DoRebootToPXE(ipmiCli)
+		return ipmitool.DoRebootToPXE(ipmiCli)
 		// @zackzhangkai
-		return ipmitool.DoReboot(ipmiCli)
+		// return ipmitool.DoReboot(ipmiCli)
 	}
 	return fmt.Errorf("Baremetal %s ipmitool is nil", b.GetId())
 }
@@ -2072,7 +2082,8 @@ func (b *SBaremetalInstance) StartBaremetalCdromTask(userCred mcclient.TokenCred
 }
 
 func (b *SBaremetalInstance) DelayedServerReset(ctx context.Context, _ jsonutils.JSONObject) (jsonutils.JSONObject, error) {
-	err := b.DoPXEBoot()
+	// err := b.DoPXEBoot()
+	err := b.DoDiskBoot()
 	return nil, err
 }
 
