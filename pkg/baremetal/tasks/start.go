@@ -47,19 +47,25 @@ func NewBaremetalServerStartTask(
 
 func (self *SBaremetalServerStartTask) DoBoot(ctx context.Context, args interface{}) error {
 	if self.Baremetal.HasBMC() {
-		conf := self.Baremetal.GetRawIPMIConfig()
-		if !conf.CdromBoot {
-			// err := self.Baremetal.DoPXEBoot()
-			err := self.Baremetal.DoDiskBoot()
-			if err != nil {
-				return errors.Wrap(err, "DoDiskBoot")
-			}
-		} else {
-			err := self.Baremetal.DoRedfishPowerOn()
-			if err != nil {
-				return errors.Wrap(err, "DoRedfishPowerOn")
-			}
+		// 直接使用ipmitool操作开关机，不通过redfish，原因redfish存在接口响应超时问题
+		err := self.Baremetal.DoDiskBoot()
+		if err != nil {
+			return errors.Wrap(err, "DoDiskBoot")
 		}
+		// 原逻辑
+		// conf := self.Baremetal.GetRawIPMIConfikg()
+		// if !conf.CdromBoot {
+		// 	// err := self.Baremetal.DoPXEBoot()
+		// 	err := self.Baremetal.DoDiskBoot()
+		// 	if err != nil {
+		// 		return errors.Wrap(err, "DoDiskBoot")
+		// 	}
+		// } else {
+		// 	err := self.Baremetal.DoRedfishPowerOn()
+		// 	if err != nil {
+		// 		return errors.Wrap(err, "DoRedfishPowerOn")
+		// 	}
+		// }
 	} else {
 		if err := self.Baremetal.SSHReboot(ctx); err != nil {
 			return errors.Wrap(err, "Try reboot")

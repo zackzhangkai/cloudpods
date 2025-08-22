@@ -46,6 +46,7 @@ func NewBaremetalServerStopTask(
 }
 
 func (task *SBaremetalServerStopTask) DoStop(ctx context.Context, args interface{}) error {
+	log.Infof("DoStop, baremetal=%s", task.Baremetal.GetName())
 	if task.Baremetal.HasBMC() {
 		task.SetStage(task.WaitForStop)
 		if err := task.Baremetal.DoPowerShutdown(true); err != nil {
