@@ -77,7 +77,7 @@ func newNetplanNetwork(allNics []*types.SServerNic, bondNics []*types.SServerNic
 		}
 
 		// TODO: implement kinds of bond mode config
-		bondConf := netplan.NewBondMode4(netConf, interfaces)
+		bondConf := netplan.NewBondMode1(netConf, interfaces)
 
 		network.AddBond(bondNic.Name, bondConf)
 	}

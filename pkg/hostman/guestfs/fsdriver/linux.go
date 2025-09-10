@@ -892,10 +892,8 @@ func (d *sDebianLikeRootFs) DeployHostname(rootFs IDiskPartition, hn, domain str
 
 func getNicTeamingConfigCmds(slaves []*types.SServerNic) string {
 	var cmds strings.Builder
-	cmds.WriteString("    bond-mode 4\n")
+	cmds.WriteString("    bond-mode 1\n")
 	cmds.WriteString("    bond-miimon 100\n")
-	cmds.WriteString("    bond-lacp-rate 1\n")
-	cmds.WriteString("    bond-xmit_hash_policy 1\n")
 	cmds.WriteString("    bond-slaves")
 	for i := range slaves {
 		cmds.WriteString(" ")
@@ -1332,7 +1330,7 @@ func (r *sRedhatLikeRootFs) enableBondingModule(rootFs IDiskPartition, bondNics 
 		content.WriteString(bondNics[i].Name)
 		content.WriteString(" bonding\n options ")
 		content.WriteString(bondNics[i].Name)
-		content.WriteString(" miimon=100 mode=4 lacp_rate=1 xmit_hash_policy=1\n")
+		content.WriteString(" miimon=100 mode=1\n")
 	}
 	return rootFs.FilePutContents("/etc/modprobe.d/bonding.conf", content.String(), false, false)
 }
@@ -1410,7 +1408,7 @@ func (r *sRedhatLikeRootFs) deployNetworkingScripts(rootFs IDiskPartition, nics 
 		}
 		if len(nicDesc.TeamingSlaves) > 0 {
 			// bonding
-			cmds.WriteString(`BONDING_OPTS="mode=4 miimon=100"`)
+			cmds.WriteString(`BONDING_OPTS="mode=1 miimon=100"`)
 			cmds.WriteString("\n")
 		}
 		if nicDesc.TeamingMaster != nil {
