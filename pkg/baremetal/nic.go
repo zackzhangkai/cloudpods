@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/coredns/coredns/plugin/pkg/log"
 	"yunion.io/x/pkg/util/netutils"
 
 	o "yunion.io/x/onecloud/pkg/baremetal/options"
@@ -39,6 +40,7 @@ func GetNicDHCPConfig(
 	if n == nil {
 		return nil, fmt.Errorf("Nic is nil")
 	}
+	log.Infof("GetNicDHCPConfig n: %#v", n)
 	if n.IpAddr == "" {
 		return nil, fmt.Errorf("Nic no ip address")
 	}

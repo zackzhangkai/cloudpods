@@ -124,6 +124,7 @@ func (s *DHCPServer) serveDHCP(handler DHCPHandler) error {
 			resp, targets, err := handler.ServeDHCP(ctx, pkt, addr, intf)
 			if err != nil {
 				// log.Warningf("[DHCP] handler serve error: %v", err)
+				log.Errorf("[DHCP] handler serve error: %v", err)
 				return
 			}
 			if resp == nil {
@@ -142,7 +143,7 @@ func (s *DHCPServer) serveDHCP(handler DHCPHandler) error {
 				}
 				return
 			}
-			//log.Debugf("[DHCP] send response packet: %s to interface: %#v", resp.DebugString(), intf)
+			log.Infof("[DHCP] send response packet: %s to interface: %#v", string(resp), intf)
 			if err = s.conn.SendDHCP(resp, addr, mac, intf); err != nil {
 				log.Errorf("[DHCP] failed to response packet for %s: %v", pkt.CHAddr(), err)
 				return
